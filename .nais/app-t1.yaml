@@ -1,7 +1,7 @@
 apiVersion: nais.io/v1alpha1
 kind: Application
 metadata:
-  name: hjelpemidler-api
+  name: hjelpemidler-api-t1
   namespace: team-oebs
   labels:
     team: team-oebs
@@ -23,8 +23,8 @@ spec:
           cluster: dev-gcp
 
   envFrom:
-    - secret: hjelpemidler-api
-    - secret: hjelpemidler-api-oracle
+    - secret: hjelpemidler-api-t1
+    - secret: hjelpemidler-api-t1-oracle
 
   prometheus:
     enabled: true
@@ -55,5 +55,5 @@ spec:
     cpuThresholdPercentage: 80
 
   ingresses:
-    - https://hjelpemidler-api.intern.dev.nav.no
+    - https://hjelpemidler-api-oebs-t1.intern.dev.nav.no
 
