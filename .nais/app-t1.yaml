@@ -23,8 +23,8 @@ spec:
           cluster: dev-gcp
 
   envFrom:
-    - secret: hjelpemidler-api
-    - secret: hjelpemidler-api-oracle
+    - secret: hjelpemidler-api-t1
+    - secret: hjelpemidler-api-t1-oracle
 
   prometheus:
     enabled: true
