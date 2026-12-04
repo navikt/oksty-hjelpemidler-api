@@ -4,6 +4,7 @@ import no.navn.oebs.hjelpemiddel.api.dto.BrukerInfoRespons;
 import no.navn.oebs.hjelpemiddel.api.dto.BrukerpassRespons;
 import no.navn.oebs.hjelpemiddel.api.exception.MultiplePrimaryAddressesException;
 import no.navn.oebs.hjelpemiddel.api.exception.ResourceNotFoundException;
+import no.navn.oebs.hjelpemiddel.api.logging.OebsResponseHolder;
 import no.navn.oebs.hjelpemiddel.api.mapper.BrukerMapper;
 import no.navn.oebs.hjelpemiddel.api.repository.BrukerAdresseJpaRepository;
 import no.navn.oebs.hjelpemiddel.api.repository.BrukerinfoProcedure;
@@ -43,14 +44,18 @@ class BrukerServiceTest {
     @Mock
     private BrukerMapper brukerMapper;
 
+    @Mock
+    private OebsResponseHolder oebsResponseHolder;
+
     @InjectMocks
     private BrukerService brukerService;
 
     @Test
     void shouldReturnAdresserWhenFnrExists() {
         BrukerAdresseEntity entity = new BrukerAdresseEntity();
+        BrukerAdresseEntity secondEntity = new BrukerAdresseEntity();
         Adresser expectedAdresser = new Adresser();
-        List<BrukerAdresseEntity> entities = List.of(entity);
+        List<BrukerAdresseEntity> entities = List.of(entity, secondEntity);
 
         when(brukerAdresseJpaRepository.getBrukerAdresserByFnr("fnr")).thenReturn(entities);
         when(brukerMapper.toAdresser(entities)).thenReturn(expectedAdresser);
@@ -59,6 +64,7 @@ class BrukerServiceTest {
 
         assertThat(actual).isEqualTo(expectedAdresser);
         verify(brukerAdresseJpaRepository).getBrukerAdresserByFnr("fnr");
+        verify(oebsResponseHolder).set(List.of(entity.toString(), secondEntity.toString()));
         verify(brukerMapper).toAdresser(entities);
     }
 
@@ -69,6 +75,8 @@ class BrukerServiceTest {
         assertThatThrownBy(() -> brukerService.getAdresserByFnr("fnr"))
                 .isInstanceOf(ResourceNotFoundException.class)
                 .hasMessage("No addresses found for the given brukernummer");
+
+        verifyNoInteractions(brukerMapper, oebsResponseHolder);
     }
 
     @Test
@@ -84,6 +92,7 @@ class BrukerServiceTest {
 
         assertThat(actual).isSameAs(expectedAdresse);
         verify(brukerAdresseJpaRepository).getBostedsadresseByFnr("fnr");
+        verify(oebsResponseHolder).set(List.of(validEntity.toString()));
         verify(brukerMapper).toValidBostedsadresse(validEntity);
     }
 
@@ -95,7 +104,7 @@ class BrukerServiceTest {
                 .isInstanceOf(ResourceNotFoundException.class)
                 .hasMessage("No bostedsadresser with primary flag 'Y' found for the given fnr");
 
-        verifyNoInteractions(brukerMapper);
+        verifyNoInteractions(brukerMapper, oebsResponseHolder);
     }
 
     @Test
@@ -113,6 +122,8 @@ class BrukerServiceTest {
                 .hasMessage("No valid bostedsadresse found due to one or more of the status columns: " +
                         "status_brukernr: A, status_fnr: I, status_adr_p_sted: A, " +
                         "status_adr_c_sted: A, status_adr_bruk: null");
+
+        verify(oebsResponseHolder).set(List.of(entity.toString()));
     }
 
     @Test
@@ -126,7 +137,7 @@ class BrukerServiceTest {
                 .isInstanceOf(MultiplePrimaryAddressesException.class)
                 .hasMessage("More than one bostedsadresse with primary flag 'Y' found for the given fnr");
 
-        verifyNoInteractions(brukerMapper);
+        verifyNoInteractions(brukerMapper, oebsResponseHolder);
     }
 
     @Test

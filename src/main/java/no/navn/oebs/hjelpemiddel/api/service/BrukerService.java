@@ -5,6 +5,7 @@ import no.navn.oebs.hjelpemiddel.api.dto.BrukerInfoRespons;
 import no.navn.oebs.hjelpemiddel.api.dto.BrukerpassRespons;
 import no.navn.oebs.hjelpemiddel.api.exception.MultiplePrimaryAddressesException;
 import no.navn.oebs.hjelpemiddel.api.exception.ResourceNotFoundException;
+import no.navn.oebs.hjelpemiddel.api.logging.OebsResponseHolder;
 import no.navn.oebs.hjelpemiddel.api.mapper.BrukerMapper;
 import no.navn.oebs.hjelpemiddel.api.repository.BrukerAdresseJpaRepository;
 import no.navn.oebs.hjelpemiddel.api.repository.BrukerinfoProcedure;
@@ -27,12 +28,15 @@ public class BrukerService {
     private final BrukerMapper brukerMapper;
     private final BrukerpassProcedure brukerpassProcedure;
     private final BrukerinfoProcedure brukerinfoProcedure;
+    private final OebsResponseHolder oebsResponseHolder;
 
     public Adresser getAdresserByFnr(String fnr) {
         List<BrukerAdresseEntity> brukerAdresseEntityList = brukerAdresseJpaRepository.getBrukerAdresserByFnr(fnr);
         if (brukerAdresseEntityList.isEmpty()) {
             throw new ResourceNotFoundException("No addresses found for the given brukernummer");
         }
+        //todo: add logging for raw response, this only logs object refrence not actual data
+        oebsResponseHolder.set(brukerAdresseEntityList.stream().map(Objects::toString).toList());
         return brukerMapper.toAdresser(brukerAdresseEntityList);
     }
 
@@ -45,6 +49,8 @@ public class BrukerService {
             throw new MultiplePrimaryAddressesException("More than one bostedsadresse with primary flag 'Y' found for the given fnr");
         }
         BrukerAdresseEntity bostedsadresseEntity = brukerAdresseEntityList.getFirst();
+        //todo: add logging for raw response, this only logs object refrence not actual data
+        oebsResponseHolder.set(List.of(bostedsadresseEntity.toString()));
         Adresse bostedsadresse = brukerMapper.toValidBostedsadresse(bostedsadresseEntity);
         if (bostedsadresse == null) {
             throw new ResourceNotFoundException("No valid bostedsadresse found due to one or more of the status columns: " +
