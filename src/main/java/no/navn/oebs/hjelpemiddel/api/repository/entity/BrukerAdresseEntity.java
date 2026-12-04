@@ -73,4 +73,5 @@ public class BrukerAdresseEntity {
     @Column(name="status_adr_bruk")
     private String statusAdrBruk;
 
+
 }
