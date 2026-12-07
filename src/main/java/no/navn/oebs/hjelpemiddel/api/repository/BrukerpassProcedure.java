@@ -3,6 +3,7 @@ package no.navn.oebs.hjelpemiddel.api.repository;
 import lombok.extern.slf4j.Slf4j;
 import no.navn.oebs.hjelpemiddel.api.dto.BrukerpassRespons;
 import no.navn.oebs.hjelpemiddel.api.exception.InvalidOebsResponseException;
+import no.navn.oebs.hjelpemiddel.api.logging.OebsResponseHolder;
 import no.navn.oebs.hjelpemiddel.api.mapper.BrukerMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.SqlOutParameter;
@@ -16,6 +17,7 @@ import tools.jackson.databind.ObjectMapper;
 
 import javax.sql.DataSource;
 import java.sql.Types;
+import java.util.List;
 import java.util.Map;
 
 @Slf4j
@@ -32,9 +34,10 @@ public class BrukerpassProcedure {
 
     private final SimpleJdbcCall validateKontostrengCall;
     private final ObjectMapper objectMapper;
+    private final OebsResponseHolder oebsResponseHolder;
 
     @Autowired
-    public BrukerpassProcedure(DataSource dataSource, ObjectMapper objectMapper, BrukerMapper brukerMapper) {
+    public BrukerpassProcedure(DataSource dataSource, ObjectMapper objectMapper, BrukerMapper brukerMapper, OebsResponseHolder oebsResponseHolder) {
         this.validateKontostrengCall = new SimpleJdbcCall(dataSource)
                 .withSchemaName(SCHEMA)
                 .withCatalogName(PACKAGE)
@@ -45,11 +48,15 @@ public class BrukerpassProcedure {
                         new SqlOutParameter(OUT_PARAM_MESSAGE, Types.VARCHAR)
                 );
         this.objectMapper = objectMapper;
+        this.oebsResponseHolder = oebsResponseHolder;
     }
 
     public BrukerpassRespons executeBrukerpassProcedure(String fnr) {
         Map<String, Object> result = getBrukerpass(fnr);
         String outMessage = (String) result.get(OUT_PARAM_MESSAGE);
+        if (outMessage != null ) {
+            oebsResponseHolder.set(List.of(outMessage));
+        }
 
         try {
             return parseBrukerpassResponse(outMessage);

@@ -77,7 +77,7 @@ class BrukerControllerTest {
         private Adresse bostedsadresse;
 
         private StubBrukerService() {
-            super(null, null, null, null);
+            super(null, null, null, null, null);
         }
 
         @Override

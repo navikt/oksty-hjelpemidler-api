@@ -3,6 +3,7 @@ package no.navn.oebs.hjelpemiddel.api.repository;
 import lombok.extern.slf4j.Slf4j;
 import no.navn.oebs.hjelpemiddel.api.dto.BrukerInfoRespons;
 import no.navn.oebs.hjelpemiddel.api.exception.InvalidOebsResponseException;
+import no.navn.oebs.hjelpemiddel.api.logging.OebsResponseHolder;
 import no.navn.oebs.hjelpemiddel.api.mapper.BrukerMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.SqlOutParameter;
@@ -16,14 +17,12 @@ import tools.jackson.databind.ObjectMapper;
 
 import javax.sql.DataSource;
 import java.sql.Types;
+import java.util.List;
 import java.util.Map;
 
 @Slf4j
 @Repository
 public class BrukerinfoProcedure {
-
-    //xxrtv_hz_digihot_brukerinfo_pkg.get_bruker_info( p_fodsels_nummer    in  varchar2
-    //                                                   , Brukerinfojson      out clob
 
     private static final String SCHEMA = "apps";
     private static final String PACKAGE = "xxrtv_hz_digihot_brukerinfo_pkg";
@@ -35,9 +34,10 @@ public class BrukerinfoProcedure {
 
     private final SimpleJdbcCall brukerInfoCall;
     private final ObjectMapper objectMapper;
+    private final OebsResponseHolder oebsResponseHolder;
 
     @Autowired
-    public BrukerinfoProcedure(DataSource dataSource, ObjectMapper objectMapper, BrukerMapper brukerMapper) {
+    public BrukerinfoProcedure(DataSource dataSource, ObjectMapper objectMapper, BrukerMapper brukerMapper, OebsResponseHolder oebsResponseHolder) {
         this.brukerInfoCall = new SimpleJdbcCall(dataSource)
                 .withSchemaName(SCHEMA)
                 .withCatalogName(PACKAGE)
@@ -48,12 +48,15 @@ public class BrukerinfoProcedure {
                         new SqlOutParameter(OUT_PARAM_MESSAGE, Types.VARCHAR)
                 );
         this.objectMapper = objectMapper;
+        this.oebsResponseHolder = oebsResponseHolder;
     }
 
     public BrukerInfoRespons executeBrukerinfoProcedure(String fnr) {
         Map<String, Object> result = getBrukerinfo(fnr);
         String outMessage = (String) result.get(OUT_PARAM_MESSAGE);
-
+        if (outMessage != null ) {
+            oebsResponseHolder.set(List.of(outMessage));
+        }
         try {
             return parseBrukerinfoResponse(outMessage);
 
